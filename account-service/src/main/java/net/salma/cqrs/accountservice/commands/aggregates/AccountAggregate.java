@@ -91,4 +91,17 @@ public class AccountAggregate {
             throw new InvalidAmountException("Le montant doit être strictement positif : " + amount);
         }
     }
+
+    @CommandHandler
+    public void handle(UpdateAccountStatusCommand command) {
+        if (command.getStatus() == this.status) {
+            throw new InvalidStatusChangeException("Le compte a déjà le statut " + this.status);
+        }
+        AggregateLifecycle.apply(new AccountStatusUpdatedEvent(command.getId(), command.getStatus()));
+    }
+
+    @EventSourcingHandler
+    public void on(AccountStatusUpdatedEvent event) {
+        this.status = event.getStatus();
+    }
 }
