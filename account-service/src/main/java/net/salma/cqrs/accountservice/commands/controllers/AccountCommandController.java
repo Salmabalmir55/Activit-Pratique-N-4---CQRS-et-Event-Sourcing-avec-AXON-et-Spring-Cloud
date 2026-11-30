@@ -4,10 +4,12 @@ import lombok.RequiredArgsConstructor;
 import net.salma.cqrs.accountservice.commands.commands.*;
 import net.salma.cqrs.accountservice.commands.dto.*;
 import org.axonframework.commandhandling.gateway.CommandGateway;
+import org.axonframework.eventsourcing.eventstore.EventStore;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.List;
 
 @RestController
 @RequestMapping("/commands/account")
@@ -15,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 public class AccountCommandController {
 
     private final CommandGateway commandGateway;
+    private final EventStore eventStore;
 
     @PostMapping("/create")
     public CompletableFuture<CommandResponseDTO> addNewAccount(@RequestBody AddAccountRequestDTO request) {
@@ -44,5 +47,20 @@ public class AccountCommandController {
         return commandGateway.send(new UpdateAccountStatusCommand(request.getAccountId(), request.getStatus()))
                 .thenApply(result -> new CommandResponseDTO(request.getAccountId(),
                         "Statut du compte : " + request.getStatus()));
+    }
+
+    @GetMapping("/eventStore/{accountId}")
+    public List<EventDTO> eventStore(@PathVariable String accountId) {
+        List<EventDTO> events = eventStore.readEvents(accountId).asStream()
+                .map(message -> new EventDTO(
+                        message.getPayloadType().getSimpleName(),
+                        message.getSequenceNumber(),
+                        message.getTimestamp(),
+                        message.getPayload()))
+                .toList();
+        if (events.isEmpty()) {
+            throw new net.salma.cqrs.accountservice.exceptions.AccountNotFoundException("Aucun événement pour le compte " + accountId);
+        }
+        return events;
     }
 }
