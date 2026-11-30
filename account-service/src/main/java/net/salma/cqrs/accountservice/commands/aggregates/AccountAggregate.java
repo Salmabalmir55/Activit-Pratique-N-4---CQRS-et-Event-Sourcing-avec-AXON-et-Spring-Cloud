@@ -51,4 +51,44 @@ public class AccountAggregate {
     public void on(AccountActivatedEvent event) {
         this.status = event.getStatus();
     }
+
+    @CommandHandler
+    public void handle(CreditAccountCommand command) {
+        checkAmount(command.getAmount());
+        checkActivated();
+        AggregateLifecycle.apply(new AccountCreditedEvent(command.getId(), command.getAmount(), command.getCurrency()));
+    }
+
+    @EventSourcingHandler
+    public void on(AccountCreditedEvent event) {
+        this.balance += event.getAmount();
+    }
+
+    @CommandHandler
+    public void handle(DebitAccountCommand command) {
+        checkAmount(command.getAmount());
+        checkActivated();
+        if (this.balance < command.getAmount()) {
+            throw new InsufficientBalanceException(
+                    "Solde insuffisant : " + this.balance + " < " + command.getAmount());
+        }
+        AggregateLifecycle.apply(new AccountDebitedEvent(command.getId(), command.getAmount(), command.getCurrency()));
+    }
+
+    @EventSourcingHandler
+    public void on(AccountDebitedEvent event) {
+        this.balance -= event.getAmount();
+    }
+
+    private void checkActivated() {
+        if (this.status != AccountStatus.ACTIVATED) {
+            throw new AccountNotActivatedException("Le compte n'est pas activé : " + this.status);
+        }
+    }
+
+    private void checkAmount(double amount) {
+        if (amount <= 0) {
+            throw new InvalidAmountException("Le montant doit être strictement positif : " + amount);
+        }
+    }
 }
