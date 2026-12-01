@@ -57,3 +57,35 @@ Toutes les versions sont centralisées dans le `pom.xml` parent `net.salma.cqrs:
 ```
 
 Sous Windows : `mvnw.cmd clean package`. Ouvrir le dossier racine dans IntelliJ IDEA : le `pom.xml` parent importe tous les modules.
+
+## 1. Côté commande (écriture)
+
+`AccountCommandController` envoie les commandes avec le `CommandGateway`. `AccountAggregate` applique les règles métier : solde initial positif, montant strictement positif, compte activé pour créditer ou débiter, solde suffisant pour débiter. Les événements sont enregistrés dans l'Event Store, qui est la seule source de vérité.
+
+**Création d'un compte** (le compte est créé puis activé) : `POST /commands/account/create`
+
+![Création d'un compte](captures/01-commandes/creation-compte.png)
+
+**Crédit** : `PUT /commands/account/credit`
+
+![Crédit](captures/01-commandes/credit.png)
+
+**Débit** : `PUT /commands/account/debit`
+
+![Débit](captures/01-commandes/debit.png)
+
+**Modification du statut** : `PUT /commands/account/updateStatus`
+
+![Suspension du compte](captures/01-commandes/suspension.png)
+
+**Règle métier : compte non activé** : un compte suspendu ne peut ni être crédité ni débité (HTTP 409).
+
+![Compte non activé](captures/01-commandes/compte-non-active.png)
+
+**Règle métier : solde insuffisant** : la commande est refusée et aucun événement n'est enregistré (HTTP 409).
+
+![Solde insuffisant](captures/01-commandes/solde-insuffisant.png)
+
+**Journal d'événements du compte** : `GET /commands/account/eventStore/{accountId}`. L'état du compte se reconstruit en rejouant ces événements.
+
+![Événements du compte](captures/01-commandes/evenements.png)
