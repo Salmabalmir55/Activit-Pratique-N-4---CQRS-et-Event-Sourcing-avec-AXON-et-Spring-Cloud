@@ -89,3 +89,13 @@ Sous Windows : `mvnw.cmd clean package`. Ouvrir le dossier racine dans IntelliJ 
 **Journal d'événements du compte** : `GET /commands/account/eventStore/{accountId}`. L'état du compte se reconstruit en rejouant ces événements.
 
 ![Événements du compte](captures/01-commandes/evenements.png)
+
+## 2. Persistance avec PostgreSQL et Docker Compose
+
+Par défaut l'application utilise une base H2 en mémoire. Le fichier `docker-compose.yml` lance un conteneur PostgreSQL et PgAdmin ; le profil `postgres` (`application-postgres.properties`) bascule la source de données sur PostgreSQL et conserve ainsi l'historique de l'Event Store après un redémarrage.
+
+```bash
+docker compose up -d postgres pgadmin
+```
+
+Démarrer ensuite `account-service` avec `--spring.profiles.active=postgres`. PgAdmin est accessible sur http://localhost:5050.
